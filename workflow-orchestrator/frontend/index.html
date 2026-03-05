@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>工作流编排工具</title>
+    <link href="https://cdn.jsdelivr.net/npm/element-plus@2.4.4/dist/index.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        #app {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 16px;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 15px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .toolbar .el-input {
+            width: 300px;
+        }
+
+        .toolbar .el-select {
+            width: 150px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 20px;
+            min-height: 600px;
+        }
+
+        .sidebar {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            overflow-y: auto;
+            max-height: 800px;
+        }
+
+        .sidebar h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #333;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .workflow-item {
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .workflow-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .workflow-item.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+        }
+
+        .workflow-item h4 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .workflow-item p {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        .canvas-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .canvas-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .canvas-header h3 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .canvas-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        #workflow-canvas {
+            width: 100%;
+            height: 600px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border: 2px dashed #dee2e6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .node {
+            position: absolute;
+            width: 180px;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            cursor: move;
+            transition: all 0.3s ease;
+            border: 2px solid #667eea;
+        }
+
+        .node:hover {
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+            transform: translateY(-2px);
+        }
+
+        .node h4 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .node p {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .node .type-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        .node .actions {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            display: flex;
+            gap: 5px;
+        }
+
+        .node .actions .el-button {
+            width: 25px;
+            height: 25px;
+            padding: 0;
+            min-height: auto;
+            border-radius: 50%;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #999;
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 15px;
+            color: #dee2e6;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+        }
+
+        .connection-line {
+            position: absolute;
+            height: 2px;
+            background: #667eea;
+            transform-origin: left center;
+        }
+
+        .el-dialog {
+            border-radius: 15px;
+        }
+
+        .el-dialog__header {
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px 15px 0 0;
+        }
+
+        .el-dialog__title {
+            color: white;
+            font-weight: 600;
+        }
+
+        .el-dialog__body {
+            padding: 25px;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="header">
+            <h1>🎯 工作流编排工具</h1>
+            <p>可视化设计、编排和管理您的业务流程，支持顺序执行、并行执行、重试机制、异常处理和降级策略</p>
+        </div>
+
+        <div class="toolbar">
+            <el-input
+                v-model="searchKeyword"
+                placeholder="搜索工作流..."
+                clearable
+                @input="filterWorkflows">
+                <template #prefix>
+                    <el-icon><Search /></el-icon>
+                </template>
+            </el-input>
+
+            <el-select v-model="filterStatus" placeholder="状态筛选" @change="filterWorkflows">
+                <el-option label="全部" value=""></el-option>
+                <el-option label="活跃" value="ACTIVE"></el-option>
+                <el-option label="停用" value="INACTIVE"></el-option>
+            </el-select>
+
+            <el-button type="primary" @click="showCreateDialog">
+                <el-icon><Plus /></el-icon> 新建工作流
+            </el-button>
+
+            <el-button type="success" @click="showNodePalette">
+                <el-icon><Grid /></el-icon> 添加节点
+            </el-button>
+
+            <el-button type="warning" @click="saveWorkflow" :disabled="!currentWorkflow">
+                <el-icon><Document /></el-icon> 保存工作流
+            </el-button>
+
+            <el-button type="info" @click="executeWorkflow" :disabled="!currentWorkflow">
+                <el-icon><VideoPlay /></el-icon> 执行工作流
+            </el-button>
+        </div>
+
+        <div class="main-content">
+            <div class="sidebar">
+                <h3>📋 工作流列表</h3>
+                <div v-if="filteredWorkflows.length === 0" class="empty-state">
+                    <p>暂无工作流</p>
+                </div>
+                <div
+                    v-for="workflow in filteredWorkflows"
+                    :key="workflow.id"
+                    class="workflow-item"
+                    :class="{ active: currentWorkflow && currentWorkflow.id === workflow.id }"
+                    @click="selectWorkflow(workflow)">
+                    <h4>{{ workflow.name }}</h4>
+                    <p>{{ workflow.description || '暂无描述' }}</p>
+                    <p>版本: {{ workflow.version }} | 状态: {{ workflow.status }}</p>
+                </div>
+            </div>
+
+            <div class="canvas-container">
+                <div class="canvas-header">
+                    <h3>🎨 流程设计画布</h3>
+                    <div class="canvas-actions">
+                        <el-button size="small" @click="zoomIn" title="放大">
+                            <el-icon><ZoomIn /></el-icon>
+                        </el-button>
+                        <el-button size="small" @click="zoomOut" title="缩小">
+                            <el-icon><ZoomOut /></el-icon>
+                        </el-button>
+                        <el-button size="small" @click="fitToScreen" title="适应屏幕">
+                            <el-icon><FullScreen /></el-icon>
+                        </el-button>
+                    </div>
+                </div>
+
+                <div id="workflow-canvas" :style="{ transform: `scale(${zoomLevel})` }">
+                    <div v-if="!currentWorkflow" class="empty-state">
+                        <i class="el-icon-picture-outline"></i>
+                        <p>请选择或创建一个工作流开始设计</p>
+                    </div>
+
+                    <div v-if="currentWorkflow && nodes.length === 0" class="empty-state">
+                        <i class="el-icon-plus"></i>
+                        <p>点击"添加节点"按钮开始设计流程</p>
+                    </div>
+
+                    <div
+                        v-for="(node, index) in nodes"
+                        :key="node.id"
+                        class="node"
+                        :style="{ left: node.x + 'px', top: node.y + 'px' }"
+                        @mousedown="startDrag(node, $event)">
+                        <div class="actions">
+                            <el-button type="danger" size="small" @click.stop="deleteNode(node.id)">
+                                <el-icon><Delete /></el-icon>
+                            </el-button>
+                        </div>
+                        <h4>{{ node.name }}</h4>
+                        <p>{{ node.description }}</p>
+                        <span class="type-badge">{{ node.type }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 创建/编辑工作流对话框 -->
+        <el-dialog
+            v-model="createDialogVisible"
+            :title="isEditMode ? '编辑工作流' : '新建工作流'"
+            width="600px">
+            <el-form :model="workflowForm" label-width="100px">
+                <el-form-item label="名称">
+                    <el-input v-model="workflowForm.name" placeholder="请输入工作流名称"></el-input>
+                </el-form-item>
+                <el-form-item label="描述">
+                    <el-input
+                        v-model="workflowForm.description"
+                        type="textarea"
+                        :rows="3"
+                        placeholder="请输入工作流描述"></el-input>
+                </el-form-item>
+                <el-form-item label="版本">
+                    <el-input v-model="workflowForm.version" placeholder="1.0"></el-input>
+                </el-form-item>
+                <el-form-item label="状态">
+                    <el-select v-model="workflowForm.status" placeholder="请选择状态">
+                        <el-option label="活跃" value="ACTIVE"></el-option>
+                        <el-option label="停用" value="INACTIVE"></el-option>
+                    </el-select>
+                </el-form-item>
+            </el-form>
+            <template #footer>
+                <el-button @click="createDialogVisible = false">取消</el-button>
+                <el-button type="primary" @click="saveWorkflowForm">确定</el-button>
+            </template>
+        </el-dialog>
+
+        <!-- 添加节点对话框 -->
+        <el-dialog v-model="nodePaletteVisible" title="添加节点" width="500px">
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px;">
+                <div
+                    v-for="nodeType in nodeTypes"
+                    :key="nodeType.value"
+                    class="workflow-item"
+                    @click="addNode(nodeType.value)">
+                    <h4>{{ nodeType.label }}</h4>
+                    <p>{{ nodeType.description }}</p>
+                </div>
+            </div>
+        </el-dialog>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.3.4/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/element-plus@2.4.4/dist/index.full.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@element-plus/icons-vue@2.1.0/dist/index.iife.min.js"></script>
+    <script src="./app.js"></script>
+</body>
+</html>

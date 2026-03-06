@@ -24,7 +24,7 @@ public class FallbackEngine {
     private final ConcurrentHashMap<String, CircuitBreaker> circuitBreakerCache = new ConcurrentHashMap<>();
 
     public FallbackEngine() {
-        this.circuitBreakerRegistry = CircuitBreakerRegistry.of();
+        this.circuitBreakerRegistry = CircuitBreakerRegistry.ofDefaults();
     }
 
     /**

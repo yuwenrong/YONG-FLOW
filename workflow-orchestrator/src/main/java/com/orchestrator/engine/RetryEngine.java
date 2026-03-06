@@ -39,7 +39,7 @@ public class RetryEngine {
             return callback.doWithRetry(context1);
         }, context1 -> {
             // 重试耗尽后的恢复策略
-            log.error("Task {} failed after {} retries", task.getName(), policy.getMaxAttempts());
+            log.error("Task {} failed after retries", task.getName());
             throw new RuntimeException("Task failed after all retries");
         });
     }

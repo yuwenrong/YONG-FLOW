@@ -27,7 +27,7 @@ public class ParallelWorkflow extends WorkflowDefinition {
     @Override
     public WorkflowResult execute(ExecutionContext context) {
         WorkflowResult finalResult = new WorkflowResult();
-        finalResult.setWorkflowId(this.id);
+        finalResult.setWorkflowId(this.getId());
         finalResult.setSuccess(true);
 
         ExecutorService executor = Executors.newFixedThreadPool(children.size());

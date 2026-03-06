@@ -82,7 +82,7 @@ public class WorkflowExecutionEngine {
             } catch (Exception e) {
                 Exception handledException = exceptionHandlerEngine.handleException(task, e, context);
                 if (handledException != null) {
-                    throw (Exception) handledException;
+                    throw new RuntimeException(handledException) ;
                 }
                 return null;
             }

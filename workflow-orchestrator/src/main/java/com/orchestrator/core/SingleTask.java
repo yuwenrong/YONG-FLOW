@@ -1,5 +1,7 @@
 package com.orchestrator.core;
 
+import com.orchestrator.policy.FallbackPolicy;
+import com.orchestrator.policy.RetryPolicy;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -37,7 +39,7 @@ public class SingleTask extends WorkflowDefinition {
     @Override
     public WorkflowResult execute(ExecutionContext context) {
         WorkflowResult result = new WorkflowResult();
-        result.setWorkflowId(this.id);
+        result.setWorkflowId(this.getId());
 
         try {
             // 从Spring容器获取任务执行器
@@ -47,7 +49,7 @@ public class SingleTask extends WorkflowDefinition {
             Object taskResult = executor.execute(this, context);
 
             result.setSuccess(true);
-            result.setMessage("Task executed successfully: " + this.name);
+            result.setMessage("Task executed successfully: " + this.getName());
             result.setData(taskResult);
 
         } catch (Exception e) {
